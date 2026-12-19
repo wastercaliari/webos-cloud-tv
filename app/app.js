@@ -253,19 +253,31 @@ function sendCatalog(say, end) {
       if (/Promise\.resolve/.test(t) && /texto/.test(t) && t.length > script.length) script = t;
     }
     if (!script) { end(false, "o mapa veio sem a lista de títulos"); return; }
-    say("Mapa lido, enviando para a nuvem");
-    gzipB64(JSON.stringify({ t: "mapafilmes", script: script }), function (e2, b64) {
-      if (e2) { end(false, e2); return; }
-      var x = new XMLHttpRequest();
-      x.open("POST", LOCAL.updateUrl);
-      x.setRequestHeader("Content-Type", "text/plain");
-      x.timeout = 60000;
-      x.onload = function () {
-        if (x.status === 200) { store("mht_upd_ok", Date.now()); end(true, "o catálogo novo fica no ar em alguns minutos"); }
-        else end(false, "a nuvem respondeu " + x.status);
-      };
-      x.onerror = x.ontimeout = function () { end(false, "o envio não chegou à nuvem"); };
-      x.send(JSON.stringify({ key: LOCAL.updateKey, b64: b64 }));
+    say("Mapa lido, lendo novidades");
+    getText(SITE + "/newvideos.html", function (eNv, nvHtml) {
+      var nvIds = [], nvSeen = {};
+      if (!eNv && nvHtml) {
+        var re = /href=["'][^"']+_([0-9a-f]{6,12})\.html["']/gi, m;
+        while ((m = re.exec(nvHtml)) && nvIds.length < 120) {
+          if (!nvSeen[m[1]]) { nvSeen[m[1]] = true; nvIds.push(m[1]); }
+        }
+      }
+      var payload = JSON.stringify({ t: "mapafilmes", script: script }) +
+        (nvIds.length ? "\n" + JSON.stringify({ t: "newvideos", ids: nvIds }) : "");
+      say("Enviando para a nuvem");
+      gzipB64(payload, function (e2, b64) {
+        if (e2) { end(false, e2); return; }
+        var x = new XMLHttpRequest();
+        x.open("POST", LOCAL.updateUrl);
+        x.setRequestHeader("Content-Type", "text/plain");
+        x.timeout = 60000;
+        x.onload = function () {
+          if (x.status === 200) { store("mht_upd_ok", Date.now()); end(true, "o catálogo novo fica no ar em alguns minutos"); }
+          else end(false, "a nuvem respondeu " + x.status);
+        };
+        x.onerror = x.ontimeout = function () { end(false, "o envio não chegou à nuvem"); };
+        x.send(JSON.stringify({ key: LOCAL.updateKey, b64: b64 }));
+      });
     });
   });
 }
@@ -331,7 +343,8 @@ var ICONS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/><circle cx="12" cy="12" r="7"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-.8 4.5"/><path d="M20 4v7h-7"/>',
-  rain: '<path d="M17.5 14H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/><path d="M8 17v4M12 17v4M16 17v4"/>'
+  rain: '<path d="M17.5 14H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/><path d="M8 17v4M12 17v4M16 17v4"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
 };
 function icon(name) {
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -703,12 +716,24 @@ $("btn-close-apps").addEventListener("click", closeAppPicker);
 
 /* ------------------------------------------------------------------ gaveta: entradas, atalhos, tempo e cotações */
 
+/* ---- modo performance (otimizações para TVs antigas) ---- */
+var PERF_KEY = "mht_perf";
+function isPerf() { return !!load(PERF_KEY, false); }
+function applyPerf() { document.documentElement.classList.toggle("perf", isPerf()); }
+function slideImgUrl(s, wide) {
+  var item = s.item;
+  if (wide && s.backdrop) return "https://image.tmdb.org/t/p/" + (isPerf() ? "w780" : "w1280") + s.backdrop;
+  return bigPoster(item.poster, isPerf() ? (wide ? "w500" : "w342") : (wide ? "w780" : "w500"));
+}
+applyPerf();
+
 function drawerKey(row, iconName, label, action) {
   var b = el("button", "key-tile focusable");
   b.appendChild(icon(iconName));
   b.appendChild(el("span", "", label));
   b.addEventListener("click", action);
   $(row).appendChild(b);
+  return b;
 }
 
 function renderDrawer() {
@@ -718,6 +743,16 @@ function renderDrawer() {
   });
   drawerKey("shortcuts", "add", "Editar apps", openAppPicker);
   drawerKey("shortcuts", "sun", "Cidade", openCityModal);
+  var perfBtn = drawerKey("shortcuts", "bolt", isPerf() ? "Perf: ON" : "Perf: OFF", function () {
+    var next = !isPerf();
+    store(PERF_KEY, next);
+    applyPerf();
+    perfBtn.classList.toggle("on", next);
+    perfBtn.lastChild.textContent = next ? "Perf: ON" : "Perf: OFF";
+    if (INDEX) renderHeroes();
+    showToast(next ? "Modo Performance ativado" : "Modo Performance desativado");
+  });
+  perfBtn.classList.toggle("on", isPerf());
   drawerKey("shortcuts", "gear", "Ajustes da TV", function () { launchApp({ id: "com.palm.app.settings", name: "Ajustes" }); });
   if (LOCAL.updateUrl) drawerKey("shortcuts", "refresh", "Catálogo", openUpdateModal);
   // a gaveta abre quando o foco entra nela
@@ -940,7 +975,7 @@ function makePick(item, opts) {
   var wide = opts.wide && opts.backdrop;
   if (item.poster) {
     var img = el("img", "");
-    img.src = wide ? "https://image.tmdb.org/t/p/w1280" + opts.backdrop : bigPoster(item.poster, opts.wide ? "w780" : "w500");
+    img.src = slideImgUrl({ item: item, backdrop: opts.backdrop }, opts.wide);
     img.alt = "";
     art.appendChild(img);
   } else {
@@ -994,20 +1029,27 @@ function attachSlide(btn, slides, opts) {
   var ring = makeSlideRing();
   art.appendChild(ring.svg);
   function restartRing() {
+    if (isPerf()) return;
     ring.fg.style.animation = "none";
     void ring.fg.getBoundingClientRect();
     ring.fg.style.animation = "slideProgress " + opts.interval + "ms linear forwards";
   }
+  function preloadNext(curIdx) {
+    if (isPerf() || slides.length <= 1) return;
+    var nxt = slides[(curIdx + 1) % slides.length];
+    if (nxt.item.poster) { var p = new Image(); p.src = slideImgUrl(nxt, opts.wide); }
+  }
   restartRing();
+  preloadNext(0);
   var idx = 0;
   function showSlide(nextIdx) {
     idx = (nextIdx + slides.length) % slides.length;
-    var s = slides[idx], item = s.item, isWide = opts.wide && s.backdrop;
+    var s = slides[idx], item = s.item;
     btn._item = item;
     var oldImg = art.querySelector("img, .fallback");
     if (item.poster) {
       var img = oldImg && oldImg.tagName === "IMG" ? oldImg : el("img", "");
-      img.src = isWide ? "https://image.tmdb.org/t/p/w1280" + s.backdrop : bigPoster(item.poster, opts.wide ? "w780" : "w500");
+      img.src = slideImgUrl(s, opts.wide);
       img.alt = "";
       if (oldImg !== img) { if (oldImg) art.replaceChild(img, oldImg); else art.insertBefore(img, dotsBox); }
     } else {
@@ -1020,6 +1062,7 @@ function attachSlide(btn, slides, opts) {
     dots.forEach(function (d, i) { d.classList.toggle("on", i === idx); });
     if (opts.wide || document.activeElement === btn) paintSky(item.poster);
     restartRing();
+    preloadNext(idx);
   }
   var ctrl = {
     browsing: false,

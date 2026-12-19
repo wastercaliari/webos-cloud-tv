@@ -150,6 +150,11 @@ button { background: none; border: 0; cursor: pointer; }
 .key-tile .ic { width: 36px; height: 36px; }
 .key-tile span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .key-tile:focus { background: var(--ring); color: #1d1d1f; transform: scale(1.08); box-shadow: var(--lift); }
+.key-tile.on { background: var(--ink); color: var(--bg); }
+html.perf *, html.perf *::before, html.perf *::after { transition-duration: 0ms !important; }
+html.perf .slide-ring { filter: none; }
+html.perf .slide-ring-fg { animation: none !important; }
+html.perf .pick-art, html.perf .shelf, html.perf .round, html.perf .panel { box-shadow: none; }
 
 .drawer-panels { display: flex; gap: 32px; margin-top: 32px; }
 .panel { height: 300px; padding: 28px 34px; border-radius: 32px; overflow: hidden; background: var(--glass); box-shadow: var(--soft), var(--rim); font-variant-numeric: tabular-nums; }

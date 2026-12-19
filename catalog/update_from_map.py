@@ -71,19 +71,48 @@ def read_maps(path):
     return films, series
 
 
+def read_newvideos(path):
+    """Lista ordenada de IDs vindos de /newvideos.html (mais recente primeiro)."""
+    ids = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            if o.get("t") == "newvideos" and isinstance(o.get("ids"), list):
+                ids = [str(i) for i in o["ids"] if i]
+    return ids
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     films, series = read_maps(sys.argv[1])
+    new_ids = read_newvideos(sys.argv[1])
     stamp = "--stamp-new" in sys.argv
     prune = "--prune" in sys.argv
-    print(f"mapa de filmes: {len(films)} entradas | mapa completo: {len(series)} entradas")
+    print(f"mapa de filmes: {len(films)} entradas | mapa completo: {len(series)} entradas | novidades: {len(new_ids)}")
     if not films and not series:
         sys.exit("ERRO: nenhum mapa encontrado no arquivo. Catalogo NAO foi alterado.")
 
-    data = json.load(open(CATALOG, encoding="utf-8"))
+    with open(CATALOG, encoding="utf-8") as f:
+        data = json.load(f)
     items = data["items"]
-    new_films, new_series, fixed, seen = merge(items, films, series, stamp)
+    now = int(time.time())
+    new_films, new_series, fixed, seen = merge(items, films, series, stamp, now)
+    if new_ids:
+        by_id = {it["id"]: it for it in items}
+        bumped = 0
+        for pos, iid in enumerate(new_ids):
+            it = by_id.get(iid)
+            if it is not None:
+                it["added"] = now + (len(new_ids) - pos)
+                bumped += 1
+        print(f"novidades posicionadas no topo (newvideos.html): {bumped}/{len(new_ids)}")
     print(f"reclassificados de Filmes para Series (vem do mapa completo): {fixed}")
 
     limit = int(os.environ.get("MAX_NEW", "0"))   # na nuvem: um envio com muitos titulos novos e suspeito

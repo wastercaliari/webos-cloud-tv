@@ -18,7 +18,7 @@
 ## Demonstração
 
 ### Tela Inicial, Gaveta e Temas (Dia / Noite)
-> Navegação fluida por setas entre os **3 destaques**, **Meus aplicativos**, a **gaveta inferior** (Entradas HDMI, Atalhos, Previsão do tempo e Cripto) e troca automática entre tema escuro à noite e claro de dia.
+> Navegação fluida por setas entre os **carrosséis de Em alta e Sugestão** (10 títulos cada, com anel de tempo e navegação em 2 cliques), **Meus aplicativos** (priorizando streamings instalados), a **gaveta inferior** (Entradas HDMI, Atalhos, **Modo Performance**, Previsão do tempo e Cripto configuráveis) e troca automática entre tema escuro à noite e claro de dia.
 
 <p align="center">
   <img src="docs/demo-home.gif" alt="Tela inicial, gaveta e temas do WebOS Cloud TV" width="900" />
@@ -56,7 +56,7 @@ Projetado para uso no sofá com o controle remoto tradicional (sem mouse nem Mag
 | Tecla / Botão | Ação |
 |---|---|
 | **Setas** | Navegam entre abas, destaques, prateleira de apps, gaveta e grade do catálogo |
-| **OK / Enter** | Abre o título, inicia o app ou seleciona filtro/episódio |
+| **OK / Enter** | Abre o título/app; nos carrosséis, o 1º OK entra no modo navegar (`◀ ▶`) e o 2º OK abre as opções |
 | **Voltar (`Back`)** | Fecha o modal/menu aberto ou retorna ao topo da tela |
 | **Botão Amarelo** *(tecla `F` no PC)* | Adiciona ou remove o título em **Minha lista** (na prateleira, remove o app) |
 | **Ícone de Lápis** *(fim da prateleira)* | Abre **Aplicativos da tela** para reordenar, remover ou adicionar apps só com **OK** |
@@ -69,7 +69,8 @@ Projetado para uso no sofá com o controle remoto tradicional (sem mouse nem Mag
 
 O pacote instalado na TV não embute o catálogo nem URLs fixas — tudo vem do `index.json` hospedado no **GitHub Pages**:
 
-- **Novos títulos automaticamente:** quando o catálogo é atualizado e publicado na branch `gh-pages`, todas as TVs passam a ver os novos filmes, séries e episódios ao abrir o app, **sem precisar reinstalar o `.ipk`**.
+- **Novos títulos automaticamente:** quando o catálogo é atualizado e publicado na branch `gh-pages`, todas as TVs passam a ver os novos filmes, séries e episódios ao abrir o app (na ordem de `/newvideos.html` em **Mais recentes**), **sem precisar reinstalar o `.ipk`**.
+- **Em alta diário e cache local:** o workflow `.github/workflows/update-trending.yml` atualiza o top 10 de **Em alta** todo dia às 06:00 BRT sem reprocessar o catálogo inteiro, e o app guarda o último `index.json` em `localStorage` para abrir instantaneamente.
 - **Troca automática de domínio:** o workflow `.github/workflows/check-domains.yml` monitora o canal/grupo de avisos no Telegram via `Telethon` e atualiza o `index.json` automaticamente sempre que o domínio do RedeCanais muda. As TVs recebem o novo endereço na hora, sem nenhuma ação do usuário.
 - **Fluxo de atualização (cópia do dono):**
   ```text
