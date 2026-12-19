@@ -15,7 +15,7 @@
     <!-- Topo: vale para a tela inicial e para o catálogo -->
     <header class="head">
       <div class="topbar">
-        <h1 class="brand"><button id="brand-btn" class="brand-btn focusable" aria-label="Nome da tela inicial, OK para editar"><img class="brand-icon" src="assets/icon.png" alt="" aria-hidden="true" /><span id="brand-text">WebOS Cloud TV</span></button></h1>
+        <h1 class="brand"><button id="brand-btn" class="brand-btn focusable" aria-label="Nome da tela inicial, OK para editar"><span id="brand-text">WebOS Cloud TV</span></button></h1>
         <p id="status-msg" class="status">Carregando catálogo</p>
         <div class="rounds">
           <button id="go-search" class="round focusable" aria-label="Buscar"><span class="tip">Buscar</span></button>
@@ -26,7 +26,7 @@
       <div class="tabs-row">
         <nav id="tabs" class="tabs" aria-label="Tipos de título"></nav>
         <div class="now">
-          <span id="weather" class="weather hidden"><span id="weather-ic" class="ic-slot"></span><span id="weather-temp" class="weather-temp"></span><span id="weather-city"></span></span>
+          <button id="weather" class="weather focusable hidden" aria-label="Alterar cidade do clima"><span id="weather-ic" class="ic-slot"></span><span id="weather-temp" class="weather-temp"></span><span id="weather-city"></span></button>
           <span id="date"></span>
           <time id="clock" class="clock">--:--</time>
         </div>
@@ -101,6 +101,37 @@
         <button id="btn-title-save" class="btn btn-primary focusable">Salvar</button>
         <button id="btn-title-clear" class="btn focusable">Apagar nome</button>
         <button id="btn-title-close" class="btn focusable">Voltar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cidade do clima -->
+  <div id="city-modal" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <span class="modal-meta">Clima</span>
+      <h2 class="modal-title">Cidade da previsão</h2>
+      <p class="modal-desc">Digite o nome da sua cidade e escolha na lista para mostrar o clima no topo da tela.</p>
+      <input id="city-input" class="text-input focusable" type="search" maxlength="60" placeholder="Ex.: São Paulo, Curitiba, Lisboa" aria-label="Nome da cidade" />
+      <p id="city-status" class="modal-desc update-log"></p>
+      <div id="city-results" class="episode-list city-results"></div>
+      <div class="modal-actions">
+        <button id="btn-city-search" class="btn btn-primary focusable">Buscar</button>
+        <button id="btn-city-clear" class="btn focusable">Ocultar clima</button>
+        <button id="btn-city-close" class="btn focusable">Voltar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Moedas da seção de cripto -->
+  <div id="crypto-modal" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <span class="modal-meta">Cripto</span>
+      <h2 class="modal-title">Escolher criptomoedas</h2>
+      <p class="modal-desc">Selecione até 6 moedas para acompanhar a variação em 24 horas.</p>
+      <div id="crypto-picker" class="episode-list city-results"></div>
+      <div class="modal-actions">
+        <button id="btn-crypto-save" class="btn btn-primary focusable">Salvar</button>
+        <button id="btn-crypto-close" class="btn focusable">Voltar</button>
       </div>
     </div>
   </div>

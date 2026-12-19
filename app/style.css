@@ -71,8 +71,7 @@ button { background: none; border: 0; cursor: pointer; }
 
 .topbar { display: flex; align-items: center; height: 80px; }
 .brand { font-size: 68px; font-weight: 600; line-height: 80px; white-space: nowrap; }
-.brand-btn { display: flex; align-items: center; gap: 10px; min-width: 160px; height: 80px; margin-left: -16px; padding: 0 16px; border-radius: 24px; text-align: left; }
-.brand-icon { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+.brand-btn { display: flex; align-items: center; min-width: 160px; height: 80px; margin-left: -16px; padding: 0 16px; border-radius: 24px; text-align: left; }
 .brand-btn.empty::before { content: "Adicionar nome"; font-size: 26px; font-weight: 500; color: var(--ink-2); opacity: 0; }
 .brand-btn.empty:focus::before { opacity: 1; }
 .status { flex: 1; padding: 0 32px; font-size: 22px; color: var(--ink-2); }
@@ -87,7 +86,9 @@ button { background: none; border: 0; cursor: pointer; }
 .tab { height: 64px; padding: 0 22px; white-space: nowrap; border-radius: 32px; font-size: 28px; font-weight: 500; color: var(--ink-2); }
 .tab.on { font-weight: 600; color: var(--ink); }
 .now { display: flex; align-items: center; gap: 28px; white-space: nowrap; font-size: 22px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.weather { display: flex; align-items: center; gap: 8px; }
+.weather { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px; border-radius: 28px; color: var(--ink-2); }
+.weather:focus { background: var(--ring); color: #1d1d1f; box-shadow: var(--lift); transform: scale(1.05); }
+.weather:focus .weather-temp { color: #1d1d1f; }
 .weather-temp { color: var(--ink); font-weight: 600; }
 .clock { font-size: 36px; font-weight: 600; color: var(--ink); }
 
@@ -96,6 +97,18 @@ button { background: none; border: 0; cursor: pointer; }
 .pick { flex: 0 0 320px; min-width: 0; text-align: left; border-radius: 20px; }
 .pick.wide { flex: 1 1 auto; }
 .pick-art { position: relative; display: block; height: 442px; border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: var(--soft); }
+.slide-dots { position: absolute; right: 16px; bottom: 14px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.42); }
+.slide-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.4); transition: background 180ms, transform 180ms; }
+.slide-dot.on { background: #fff; transform: scale(1.25); }
+.slide-ring { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; transform: rotate(-90deg); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+.slide-ring-bg { fill: rgba(0, 0, 0, 0.35); stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
+.slide-ring-fg { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 62.83; stroke-dashoffset: 62.83; }
+@keyframes slideProgress { from { stroke-dashoffset: 62.83; } to { stroke-dashoffset: 0; } }
+.pick:focus .slide-ring-fg, .pick.browsing .slide-ring-fg { animation-play-state: paused !important; }
+.slide-arrows { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; opacity: 0; pointer-events: none; transition: opacity 160ms; }
+.pick.browsing .slide-arrows { opacity: 1; }
+.slide-arrow { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, 0.58); color: #fff; font-size: 22px; }
+.pick.browsing .pick-art { box-shadow: 0 0 0 4px var(--ring), var(--lift); }
 .pick-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .pick-name { display: block; margin-top: 20px; font-size: 30px; font-weight: 600; line-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick-meta { display: block; font-size: 22px; line-height: 32px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -250,6 +263,12 @@ button { background: none; border: 0; cursor: pointer; }
 .btn-primary { background: var(--ink); color: var(--bg); }
 .btn-primary:focus { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ink); }
 .episode-list { display: flex; flex-wrap: wrap; gap: 16px; overflow-y: auto; padding: 12px; scrollbar-width: thin; }
+.city-results { max-height: 280px; margin-top: 8px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.panel-head .group-title { margin-bottom: 0; }
+.crypto-edit { padding: 6px 14px; border-radius: 14px; font-size: 16px; font-weight: 500; color: var(--ink-2); }
+.crypto-edit:focus { background: var(--ring); color: #1d1d1f; box-shadow: var(--lift); }
+.crypto-choice.on { background: var(--ink); color: var(--bg); }
 .app-picker { min-height: 96px; margin-top: 16px; }
 .ep-btn { width: calc(25% - 12px); min-height: 64px; padding: 12px 24px; border-radius: 20px; font-weight: 600; text-align: left; }
 

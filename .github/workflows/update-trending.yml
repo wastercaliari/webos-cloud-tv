@@ -1,0 +1,87 @@
+# Atualiza diariamente apenas o bloco "Em alta" (top 10 do TMDB) no index.json do gh-pages.
+# Muito mais leve que rodar o catalogo inteiro. Segredo: TMDB_READ_TOKEN.
+name: Atualizar Em alta
+
+on:
+  schedule:
+    - cron: "0 9 * * *"   # todo dia as 06:00 BRT
+  workflow_dispatch:
+
+concurrency: atualizar-em-alta
+
+permissions:
+  contents: write
+
+jobs:
+  trending:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Buscar Em alta no TMDB e atualizar index.json
+        run: |
+          python catalog/fetch_trending.py
+          git fetch origin gh-pages
+          git worktree add /tmp/pages origin/gh-pages
+          python - <<'PY'
+          import json, os, sys, time
+          sys.path.insert(0, "catalog")
+          import build_pages
+
+          with open("catalog/catalogo.json", encoding="utf-8") as f:
+              data = json.load(f)
+          with open("catalog/cache/trending.json", encoding="utf-8") as f:
+              ranking = json.load(f)
+
+          items = [it for it in data["items"] if it.get("poster")]
+          found = build_pages.pick_trending(items, ranking, limit=10)
+          if not found:
+              print("Nenhum titulo em alta encontrado no catalogo; nada alterado.")
+              sys.exit(0)
+
+          cat_idx = {c["id"]: i for i, c in enumerate(data["categories"])}
+          genre_idx = {g["id"]: i for i, g in enumerate(data.get("genres", []))}
+          def rec(it):
+              poster = it.get("poster", "")
+              if poster.startswith(build_pages.TMDB_PREFIX):
+                  poster = poster[len(build_pages.TMDB_PREFIX):]
+              return [
+                  it["id"], it["title"], poster, cat_idx.get(it["category"], 0),
+                  it.get("year", 0), it.get("audio", ""), it.get("quality", ""),
+                  1 if it.get("isSeries") else 0,
+                  [genre_idx[g] for g in it.get("genres", []) if g in genre_idx],
+                  int(it.get("addedAt") or 0),
+              ]
+
+          idx_path = "/tmp/pages/index.json"
+          with open(idx_path, encoding="utf-8") as f:
+              index = json.load(f)
+          hero = index.setdefault("hero", {})
+          hero["main"] = rec(found[0][0])
+          hero["backdrop"] = found[0][1]
+          hero["trend"] = 1
+          hero["trends"] = [[rec(it), bd] for it, bd in found]
+          index["build"] = int(time.time())
+          with open(idx_path, "w", encoding="utf-8") as f:
+              json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
+          print(f"Atualizado hero.trends com {len(found)} titulos.")
+          PY
+      - name: Publicar index.json no gh-pages
+        run: |
+          cd /tmp/pages
+          if git diff --quiet index.json; then
+            echo "Sem mudancas em index.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "em alta: $(date -u +%Y-%m-%d)"
+          git push origin HEAD:gh-pages

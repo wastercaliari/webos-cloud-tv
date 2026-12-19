@@ -55,18 +55,19 @@ def parse_mapafilmes(script):
 
 def read_maps(path):
     films, series = [], []
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            o = json.loads(line)
-        except ValueError:
-            continue
-        if o.get("t") == "mapafilmes":
-            films = parse_mapafilmes(o["script"])      # vale a ultima linha enviada
-        elif o.get("t") == "mapa":
-            series = [(html_lib.unescape(t).strip(), h, item_id(h)) for t, h in o["entries"] if item_id(h) and t.strip()]
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            if o.get("t") == "mapafilmes":
+                films = parse_mapafilmes(o["script"])      # vale a ultima linha enviada
+            elif o.get("t") == "mapa":
+                series = [(html_lib.unescape(t).strip(), h, item_id(h)) for t, h in o["entries"] if item_id(h) and t.strip()]
     return films, series
 
 

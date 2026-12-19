@@ -18,14 +18,32 @@ var SITE = "https://www.redecanais.ng";
 var TOONS = "";       // preenchido por index.json (toonsBase); vazio oculta os botoes do RedeToons
 var TOONS_WATCH = "";
 
-var APPS = [
-  { id: "com.instantbits.cast.webvideo", name: "Web Caster" },
-  { id: "youtube.leanback.v4", name: "YouTube" },
+var STREAMING_APPS = [
   { id: "netflix", name: "Netflix" },
+  { id: "youtube.leanback.v4", name: "YouTube" },
   { id: "amazon", name: "Prime Video" },
   { id: "com.disney.disneyplus-prod", name: "Disney+" },
-  { id: "com.webos.app.browser", name: "Navegador" },
-  { id: "com.palm.app.settings", name: "Ajustes" }
+  { id: "com.wbd.stream", name: "HBO Max" },
+  { id: "com.hbo.hbomax", name: "Max" },
+  { id: "globoplaywebos", name: "Globoplay" },
+  { id: "com.apple.appletv", name: "Apple TV" },
+  { id: "paramount-plus", name: "Paramount+" },
+  { id: "com.crunchyroll.webapp", name: "Crunchyroll" },
+  { id: "pluto-tv", name: "Pluto TV" },
+  { id: "spotify-beehive", name: "Spotify" },
+  { id: "tv.twitch.tv.starshot.lg", name: "Twitch" },
+  { id: "hulu", name: "Hulu" },
+  { id: "com.peacock.tv", name: "Peacock" }
+];
+var APPS = [
+  { id: "netflix", name: "Netflix" },
+  { id: "youtube.leanback.v4", name: "YouTube" },
+  { id: "amazon", name: "Prime Video" },
+  { id: "com.disney.disneyplus-prod", name: "Disney+" },
+  { id: "com.wbd.stream", name: "HBO Max" },
+  { id: "globoplaywebos", name: "Globoplay" },
+  { id: "com.apple.appletv", name: "Apple TV" },
+  { id: "com.webos.app.browser", name: "Navegador" }
 ];
 
 var FAV_TAB = "__fav";
@@ -141,6 +159,68 @@ $("btn-title-clear").addEventListener("click", function () { saveTitle(""); });
 $("btn-title-close").addEventListener("click", closeTitleModal);
 $("title-input").addEventListener("search", function () { saveTitle($("title-input").value); });   // Enter do teclado da TV
 renderTitle();
+
+/* ---- cidade do clima (editável) ---- */
+var WEATHER_KEY = "mht_weather";
+function getWeatherCity() {
+  var saved = load(WEATHER_KEY, null);
+  if (saved === false) return null;
+  if (saved && saved.city && isFinite(saved.lat) && isFinite(saved.lon)) return saved;
+  return LOCAL.weather || null;
+}
+function openCityModal() {
+  returnFocusEl = document.activeElement;
+  var cur = getWeatherCity();
+  $("city-input").value = cur ? cur.city : "";
+  $("city-status").textContent = cur ? "Cidade atual: " + cur.city + "." : "Nenhuma cidade definida.";
+  $("city-results").innerHTML = "";
+  $("city-modal").classList.remove("hidden");
+  $("city-input").focus();
+}
+function closeCityModal() {
+  $("city-modal").classList.add("hidden");
+  if (returnFocusEl && returnFocusEl.classList.contains("hidden")) returnFocusEl = document.querySelector(".tab.on") || document.querySelector(".tab");
+  restoreFocus();
+}
+function saveCity(w) {
+  store(WEATHER_KEY, w ? { city: w.city, lat: w.lat, lon: w.lon } : false);
+  forecastAt = 0;
+  if (!w) {
+    $("weather").classList.add("hidden");
+    $("forecast").classList.add("hidden");
+    closeCityModal();
+    showToast("Clima ocultado");
+    return;
+  }
+  loadWeather();
+  if ($("screen").classList.contains("drawer-open")) loadDrawer();
+  closeCityModal();
+  showToast("Clima: " + w.city);
+}
+function searchCity() {
+  var q = $("city-input").value.replace(/^\s+|\s+$/g, "");
+  var list = $("city-results");
+  list.innerHTML = "";
+  if (q.length < 2) { $("city-status").textContent = "Digite pelo menos 2 letras."; return; }
+  $("city-status").textContent = "Buscando cidades...";
+  fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=6&language=pt&format=json", function (d) {
+    var rows = d && d.results;
+    if (!rows || !rows.length) { $("city-status").textContent = "Nenhuma cidade encontrada."; return; }
+    $("city-status").textContent = "Escolha uma cidade:";
+    rows.forEach(function (r) {
+      var label = r.name + (r.admin1 ? " — " + r.admin1 : "") + (r.country ? ", " + r.country : "");
+      var b = el("button", "ep-btn focusable", label);
+      b.addEventListener("click", function () { saveCity({ city: r.name, lat: r.latitude, lon: r.longitude }); });
+      list.appendChild(b);
+    });
+    if (list.firstChild) list.firstChild.focus();
+  });
+}
+$("weather").addEventListener("click", openCityModal);
+$("btn-city-search").addEventListener("click", searchCity);
+$("btn-city-clear").addEventListener("click", function () { saveCity(null); });
+$("btn-city-close").addEventListener("click", closeCityModal);
+$("city-input").addEventListener("search", searchCity);   // Enter do teclado da TV
 
 function updateWhen() {
   var ok = load("mht_upd_ok", 0);
@@ -424,6 +504,22 @@ var KNOWN_APPS = [
 function getApps() { return load(APPS_KEY, null) || APPS; }
 function saveApps(list) { store(APPS_KEY, list); }
 
+// Na primeira abertura na TV (sem lista salva), mantém na prateleira os apps de streaming realmente instalados.
+function detectDefaultApps() {
+  if (load(APPS_KEY, null) !== null || typeof PalmServiceBridge === "undefined") return;
+  installedApps(function (apps) {
+    if (load(APPS_KEY, null) !== null) return;   // o usuário editou enquanto procurava
+    var have = {};
+    apps.forEach(function (a) { have[a.id] = a; });
+    var picked = STREAMING_APPS.filter(function (s) { return have[s.id]; })
+      .map(function (s) { return { id: s.id, name: s.name }; });
+    if (!picked.length) return;
+    if (have["com.webos.app.browser"]) picked.push({ id: "com.webos.app.browser", name: "Navegador" });
+    APPS = picked;
+    renderApps();
+  });
+}
+
 // cores e logotipo de cada marca na prateleira: [fundo, texto, arquivo em assets/logos]. Sem logotipo, vai o nome.
 var BRANDS = {
   "netflix": ["linear-gradient(#0A0A0A,#000)", "#E50914", "netflix.svg"],
@@ -621,7 +717,7 @@ function renderDrawer() {
     drawerKey("inputs", i[2], i[1], function () { launchApp({ id: i[0], name: i[1] }); });
   });
   drawerKey("shortcuts", "add", "Editar apps", openAppPicker);
-  drawerKey("shortcuts", "edit", "Nome da tela", openTitleModal);
+  drawerKey("shortcuts", "sun", "Cidade", openCityModal);
   drawerKey("shortcuts", "gear", "Ajustes da TV", function () { launchApp({ id: "com.palm.app.settings", name: "Ajustes" }); });
   if (LOCAL.updateUrl) drawerKey("shortcuts", "refresh", "Catálogo", openUpdateModal);
   // a gaveta abre quando o foco entra nela
@@ -635,7 +731,7 @@ function renderDrawer() {
 // só busca quando a gaveta abre, e no máximo a cada 10 minutos (se falhar, tenta de novo na próxima abertura)
 var forecastAt = 0, cryptoAt = 0;
 function loadDrawer() {
-  var now = Date.now(), w = LOCAL.weather;
+  var now = Date.now(), w = getWeatherCity();
   if (w && now - forecastAt > 600000) {
     forecastAt = now;
     fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=" + w.lat + "&longitude=" + w.lon +
@@ -645,9 +741,11 @@ function loadDrawer() {
     });
   }
   if (now - cryptoAt > 600000) {
+    var syms = getCryptoSymbols();
+    if (!syms.length) { renderCrypto([]); return; }
     cryptoAt = now;
     fetchJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" +
-      encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT"]'), function (rows) {
+      encodeURIComponent(JSON.stringify(syms)), function (rows) {
       if (rows && rows.length) renderCrypto(rows); else cryptoAt = 0;
     });
   }
@@ -700,14 +798,82 @@ function renderForecast(d, city) {
   box.classList.remove("hidden");
 }
 
-function renderCrypto(rows) {
-  var names = { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", SOLUSDT: "Solana" }, box = $("crypto");
+/* ---- criptomoedas selecionáveis ---- */
+var CRYPTO_KEY = "mht_crypto";
+var CRYPTO_OPTIONS = [
+  ["BTCUSDT", "Bitcoin"], ["ETHUSDT", "Ethereum"], ["SOLUSDT", "Solana"],
+  ["BNBUSDT", "BNB"], ["XRPUSDT", "XRP"], ["ADAUSDT", "Cardano"],
+  ["DOGEUSDT", "Dogecoin"], ["AVAXUSDT", "Avalanche"], ["LINKUSDT", "Chainlink"],
+  ["DOTUSDT", "Polkadot"], ["LTCUSDT", "Litecoin"], ["TRXUSDT", "TRON"]
+];
+var CRYPTO_DEFAULT = ["BTCUSDT", "ETHUSDT", "SOLUSDT"];
+var cryptoNames = {};
+CRYPTO_OPTIONS.forEach(function (c) { cryptoNames[c[0]] = c[1]; });
+var cryptoDraft = [];
+
+function getCryptoSymbols() {
+  var saved = load(CRYPTO_KEY, null);
+  if (Array.isArray(saved)) return saved.filter(function (s) { return cryptoNames[s]; });
+  return CRYPTO_DEFAULT.slice();
+}
+function openCryptoModal() {
+  returnFocusEl = document.activeElement;
+  cryptoDraft = getCryptoSymbols().slice();
+  renderCryptoPicker();
+  $("crypto-modal").classList.remove("hidden");
+  focusIn("#crypto-picker button");
+}
+function closeCryptoModal() {
+  $("crypto-modal").classList.add("hidden");
+  restoreFocus();
+}
+function renderCryptoPicker() {
+  var box = $("crypto-picker");
   box.innerHTML = "";
-  box.appendChild(el("h2", "group-title", "Cripto, em 24 h"));
+  CRYPTO_OPTIONS.forEach(function (c) {
+    var sym = c[0], on = cryptoDraft.indexOf(sym) !== -1;
+    var b = el("button", "ep-btn crypto-choice focusable" + (on ? " on" : ""), (on ? "✓ " : "") + c[1]);
+    b.addEventListener("click", function () {
+      var idx = cryptoDraft.indexOf(sym);
+      if (idx !== -1) { cryptoDraft.splice(idx, 1); }
+      else if (cryptoDraft.length >= 6) { showToast("Máximo de 6 moedas"); return; }
+      else { cryptoDraft.push(sym); }
+      b.classList.toggle("on", idx === -1);
+      b.textContent = (idx === -1 ? "✓ " : "") + c[1];
+    });
+    box.appendChild(b);
+  });
+}
+function saveCrypto() {
+  store(CRYPTO_KEY, cryptoDraft.slice());
+  cryptoAt = 0;
+  closeCryptoModal();
+  if (!cryptoDraft.length) { renderCrypto([]); showToast("Cripto ocultado"); return; }
+  loadDrawer();
+  showToast("Criptomoedas atualizadas");
+}
+$("btn-crypto-save").addEventListener("click", saveCrypto);
+$("btn-crypto-close").addEventListener("click", closeCryptoModal);
+
+function renderCrypto(rows) {
+  var box = $("crypto");
+  box.innerHTML = "";
+  var head = el("div", "panel-head");
+  head.appendChild(el("h2", "group-title", "Cripto, em 24 h"));
+  var edit = el("button", "crypto-edit focusable", "Editar");
+  edit.setAttribute("aria-label", "Escolher criptomoedas");
+  edit.addEventListener("click", openCryptoModal);
+  head.appendChild(edit);
+  box.appendChild(head);
+  if (!rows.length) {
+    box.appendChild(el("div", "fc-dim", "Nenhuma moeda selecionada."));
+    box.classList.remove("hidden");
+    return;
+  }
   rows.forEach(function (r) {
     var price = Number(r.lastPrice), change = Number(r.priceChangePercent);
     var line = el("div", "coin");
-    line.appendChild(el("span", "coin-name", names[r.symbol] || r.symbol));
+    line.appendChild(el("span", "coin-name", cryptoNames[r.symbol] || r.symbol));
     line.appendChild(el("span", "coin-price", "US$ " + price.toLocaleString("pt-BR", { maximumFractionDigits: price > 1000 ? 0 : 2 })));
     line.appendChild(el("span", "coin-change " + (change >= 0 ? "up" : "down"),
       (change >= 0 ? "+" : "") + change.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%"));
@@ -760,8 +926,14 @@ function paintSky(url) {
   img.src = url;
 }
 
+var heroTimers = [];
+function pickMeta(item, tag, wide) {
+  var audio = item.audio === "DUB" ? "Dublado" : item.audio === "LEG" ? "Legendado" : "";
+  var parts = wide ? [tag, view(item).meta, audio] : [tag, item.year, audio];   // o cartão estreito não cabe tudo
+  return parts.filter(Boolean).join(" · ");
+}
+
 function makePick(item, opts) {
-  var v = view(item);
   var btn = el("button", "pick focusable" + (opts.wide ? " wide" : ""));
   btn._item = item;
   var art = el("span", "pick-art");
@@ -776,16 +948,97 @@ function makePick(item, opts) {
   }
   btn.appendChild(art);
   btn.appendChild(el("span", "pick-name", item.title));
-  var audio = item.audio === "DUB" ? "Dublado" : item.audio === "LEG" ? "Legendado" : "";
-  var parts = opts.wide ? [opts.tag, v.meta, audio] : [opts.tag, item.year, audio];   // o cartão estreito não cabe tudo
-  btn.appendChild(el("span", "pick-meta", parts.filter(Boolean).join(" · ")));
+  btn.appendChild(el("span", "pick-meta", pickMeta(item, opts.tag, opts.wide)));
   btn.classList.toggle("fav", isFav(item.id));
-  btn.addEventListener("click", function () { onMediaSelect(item); });
-  btn.addEventListener("focus", function () { paintSky(item.poster); });
+  btn.addEventListener("click", function () {
+    if (btn._slide && !btn._slide.browsing) { btn._slide.enter(); return; }
+    if (btn._slide) btn._slide.exit();
+    onMediaSelect(btn._item);
+  });
+  btn.addEventListener("focus", function () { paintSky(btn._item.poster); });
   return btn;
 }
 
+function makeSlideRing() {
+  var ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "slide-ring");
+  svg.setAttribute("viewBox", "0 0 28 28");
+  svg.setAttribute("aria-hidden", "true");
+  var bg = document.createElementNS(ns, "circle");
+  bg.setAttribute("class", "slide-ring-bg");
+  bg.setAttribute("cx", "14"); bg.setAttribute("cy", "14"); bg.setAttribute("r", "10");
+  var fg = document.createElementNS(ns, "circle");
+  fg.setAttribute("class", "slide-ring-fg");
+  fg.setAttribute("cx", "14"); fg.setAttribute("cy", "14"); fg.setAttribute("r", "10");
+  svg.appendChild(bg); svg.appendChild(fg);
+  return { svg: svg, fg: fg };
+}
+
+function attachSlide(btn, slides, opts) {
+  if (slides.length <= 1) return;
+  var art = btn.querySelector(".pick-art");
+  var dotsBox = el("span", "slide-dots");
+  dotsBox.setAttribute("aria-hidden", "true");
+  var dots = slides.map(function (_, i) {
+    var d = el("span", "slide-dot" + (i === 0 ? " on" : ""));
+    dotsBox.appendChild(d);
+    return d;
+  });
+  art.appendChild(dotsBox);
+  var arrows = el("span", "slide-arrows");
+  arrows.setAttribute("aria-hidden", "true");
+  arrows.appendChild(el("span", "slide-arrow", "‹"));
+  arrows.appendChild(el("span", "slide-arrow", "›"));
+  art.appendChild(arrows);
+  var ring = makeSlideRing();
+  art.appendChild(ring.svg);
+  function restartRing() {
+    ring.fg.style.animation = "none";
+    void ring.fg.getBoundingClientRect();
+    ring.fg.style.animation = "slideProgress " + opts.interval + "ms linear forwards";
+  }
+  restartRing();
+  var idx = 0;
+  function showSlide(nextIdx) {
+    idx = (nextIdx + slides.length) % slides.length;
+    var s = slides[idx], item = s.item, isWide = opts.wide && s.backdrop;
+    btn._item = item;
+    var oldImg = art.querySelector("img, .fallback");
+    if (item.poster) {
+      var img = oldImg && oldImg.tagName === "IMG" ? oldImg : el("img", "");
+      img.src = isWide ? "https://image.tmdb.org/t/p/w1280" + s.backdrop : bigPoster(item.poster, opts.wide ? "w780" : "w500");
+      img.alt = "";
+      if (oldImg !== img) { if (oldImg) art.replaceChild(img, oldImg); else art.insertBefore(img, dotsBox); }
+    } else {
+      var fb = makeFallback(item);
+      if (oldImg) art.replaceChild(fb, oldImg); else art.insertBefore(fb, dotsBox);
+    }
+    btn.querySelector(".pick-name").textContent = item.title;
+    btn.querySelector(".pick-meta").textContent = pickMeta(item, opts.tag, opts.wide);
+    btn.classList.toggle("fav", isFav(item.id));
+    dots.forEach(function (d, i) { d.classList.toggle("on", i === idx); });
+    if (opts.wide || document.activeElement === btn) paintSky(item.poster);
+    restartRing();
+  }
+  var ctrl = {
+    browsing: false,
+    enter: function () { ctrl.browsing = true; btn.classList.add("browsing"); showToast("◀ ▶ navegar · OK abrir · Voltar sair"); },
+    exit: function () { ctrl.browsing = false; btn.classList.remove("browsing"); },
+    step: function (dir) { showSlide(idx + dir); }
+  };
+  btn._slide = ctrl;
+  btn.addEventListener("blur", function () { if (ctrl.browsing) ctrl.exit(); });
+  var timer = setInterval(function () {
+    if (document.hidden || ctrl.browsing || document.activeElement === btn || inCatalog || $("screen").classList.contains("drawer-open")) return;
+    showSlide(idx + 1);
+  }, opts.interval);
+  heroTimers.push(timer);
+}
+
 function renderHeroes() {
+  heroTimers.forEach(clearInterval);
+  heroTimers = [];
   var hero = INDEX.hero || {}, row = $("picks");
   var main = hero.main ? fromRec(hero.main) : null;
   var sideList = hero.side || [];
@@ -793,20 +1046,33 @@ function renderHeroes() {
   var last = getLast();
   row.innerHTML = "";
   if (!main) return;
-  row.appendChild(makePick(main, { wide: true, backdrop: hero.backdrop, tag: hero.trend ? "Em alta" : "Novo" }));
-  var used = {}, n = 0;
-  used[main.id] = true;
+  var trendSlides = (hero.trends && hero.trends.length ? hero.trends : [[hero.main, hero.backdrop || ""]])
+    .slice(0, 10)
+    .map(function (t) { return { item: fromRec(t[0]), backdrop: t[1] || "" }; });
+  var mainTag = hero.trend ? "Em alta" : "Novo";
+  var mainBtn = makePick(trendSlides[0].item, { wide: true, backdrop: trendSlides[0].backdrop, tag: mainTag });
+  row.appendChild(mainBtn);
+  attachSlide(mainBtn, trendSlides, { wide: true, tag: mainTag, interval: 7000 });
+
+  var used = {};
+  used[trendSlides[0].item.id] = true;
   if (last && last.poster && !used[last.id]) {
-    used[last.id] = true; n++;
+    used[last.id] = true;
     row.appendChild(makePick(last, { tag: "Continuar" }));
   }
-  for (var i = 0; i < sideList.length && n < 2; i++) {
+  var suggPool = [];
+  for (var i = 0; i < sideList.length && suggPool.length < 10; i++) {
     var item = fromRec(sideList[(day + i) % sideList.length]);
     if (used[item.id]) continue;
-    used[item.id] = true; n++;
-    row.appendChild(makePick(item, { tag: "Sugestão" }));
+    used[item.id] = true;
+    suggPool.push({ item: item, backdrop: "" });
   }
-  paintSky(main.poster);
+  if (suggPool.length) {
+    var b1 = makePick(suggPool[0].item, { tag: "Sugestão" });
+    row.appendChild(b1);
+    attachSlide(b1, suggPool, { wide: false, tag: "Sugestão", interval: 8500 });
+  }
+  paintSky(trendSlides[0].item.poster);
 }
 
 /* ------------------------------------------------------------------ abas, gêneros e listas */
@@ -1025,10 +1291,10 @@ function initChrome() {
   });
 }
 
-/* clima do cabeçalho: só aparece se a sua cópia do app (localconfig.js) tiver weather: { city, lat, lon } */
+/* clima do cabeçalho: usa a cidade escolhida pelo usuário ou, por padrão, localconfig.js */
 function loadWeather() {
-  var w = (window.LOCAL_CONFIG || {}).weather;
-  if (!w) return;
+  var w = getWeatherCity();
+  if (!w) { $("weather").classList.add("hidden"); return; }
   fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=" + w.lat + "&longitude=" + w.lon + "&current=temperature_2m,weather_code,is_day", function (d) {
     if (!d || !d.current) return;
     if (d.current.is_day !== undefined) { isDay = !!d.current.is_day; applyTheme(); }
@@ -1382,6 +1648,8 @@ $("search-input").addEventListener("input", function (e) {
 function isOpen(id) { return !$(id).classList.contains("hidden"); }
 
 function navScope() {
+  if (isOpen("crypto-modal")) return $("crypto-modal");
+  if (isOpen("city-modal")) return $("city-modal");
   if (isOpen("title-modal")) return $("title-modal");
   if (isOpen("update-modal")) return $("update-modal");
   var mk = openMenuKey();
@@ -1485,6 +1753,10 @@ function moveFocus(dir) {
 // "Voltar" de qualquer origem (controle, Esc, botão voltar do mouse): fecha o que está aberto, do mais de cima para o mais de baixo.
 var lastBackAt = 0;
 function goBack() {
+  var actEl = document.activeElement;
+  if (actEl && actEl._slide && actEl._slide.browsing) { actEl._slide.exit(); return; }
+  if (isOpen("crypto-modal")) { closeCryptoModal(); return; }
+  if (isOpen("city-modal")) { closeCityModal(); return; }
   if (isOpen("title-modal")) { closeTitleModal(); return; }
   if (isOpen("update-modal")) { closeUpdateModal(); return; }
   var mc = closeMenus();
@@ -1538,6 +1810,10 @@ document.addEventListener("keydown", function (e) {
 
   // Dentro da busca, esquerda/direita movem o cursor enquanto houver texto.
   var act = document.activeElement;
+  if (act && act._slide && act._slide.browsing) {
+    if (key === "ArrowLeft" || key === "ArrowRight") { act._slide.step(key === "ArrowRight" ? 1 : -1); e.preventDefault(); return; }
+    act._slide.exit();
+  }
   if (act && act.id === "search-input" && !act.readOnly && act.value && (key === "ArrowLeft" || key === "ArrowRight")) return;
 
   moveFocus(key);
@@ -1546,16 +1822,29 @@ document.addEventListener("keydown", function (e) {
 
 /* ------------------------------------------------------------------ carga */
 
-// O índice (pequeno) vem sempre fresco; o resto usa a versão dele para não pegar cache antigo.
+// O índice (pequeno) vem sempre fresco; com cache local a tela inicial abre na hora mesmo em rede lenta ou instável.
+var INDEX_KEY = "mht_index";
 function boot() {
-  setStatus("Carregando catálogo");
+  var cached = load(INDEX_KEY, null);
+  var showedCache = false;
+  if (cached && cached.categories && cached.hero) {
+    start(cached);
+    showedCache = true;
+  } else {
+    setStatus("Carregando catálogo");
+  }
   fetchJSON(DATA_BASE + "index.json?t=" + Math.floor(Date.now() / 300000), function (index) {
     if (!index) {
-      setStatus("Sem conexão com o catálogo. Verifique a internet da TV");
-      setTimeout(boot, 8000);
+      if (!showedCache) {
+        setStatus("Sem conexão com o catálogo. Verifique a internet da TV");
+        setTimeout(boot, 8000);
+      }
       return;
     }
-    start(index);
+    store(INDEX_KEY, index);
+    if (!showedCache || index.build !== cached.build || index.siteBase !== cached.siteBase || index.toonsBase !== cached.toonsBase) {
+      start(index);
+    }
   });
 }
 
@@ -1598,6 +1887,7 @@ initChrome();
 loadWeather();
 setInterval(loadWeather, 30 * 60 * 1000);   // a TV fica ligada o dia todo
 renderApps();
+detectDefaultApps();
 boot();
 
 // O Voltar do controle (461) não pode fechar o app: o handler acima age sobre ele, e esta entrada extra no

@@ -90,17 +90,31 @@ def dump(o):
     return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 
 
+def pick_trending(items, ranking, limit=10):
+    """Ate `limit` titulos em alta no TMDB que existem no catalogo, com backdrop."""
+    by_key = {("tv" if it.get("isSeries") else "movie", it["tmdb"]): it for it in items if it.get("tmdb")}
+    out, seen = [], set()
+    for row in ranking:
+        kind, tid = row[0], row[1]
+        it = by_key.get((kind, tid))
+        if not it or it["id"] in seen:
+            continue
+        seen.add(it["id"])
+        out.append((it, row[2] if len(row) > 2 else ""))
+        if len(out) >= limit:
+            break
+    return out
+
+
 def pick_featured(items, ranking):
     """Primeiro titulo em alta no TMDB que existe no catalogo (mesmo tipo e mesmo id); None se nenhum."""
-    by_key = {("tv" if it.get("isSeries") else "movie", it["tmdb"]): it for it in items if it.get("tmdb")}
-    for kind, tid, *_ in ranking:
-        if (kind, tid) in by_key:
-            return by_key[(kind, tid)]
-    return None
+    found = pick_trending(items, ranking, limit=1)
+    return found[0][0] if found else None
 
 
 def main():
-    data = json.load(open(SRC, encoding="utf-8"))
+    with open(SRC, encoding="utf-8") as f:
+        data = json.load(f)
     items = data["items"]
     cat_labels = {c["id"]: c["label"] for c in data["categories"]}
 
@@ -190,18 +204,18 @@ def main():
     try:
         with open(TRENDING, encoding="utf-8") as f:
             ranking = json.load(f)
-        main_item = pick_featured(postered, ranking)
+        trending_list = pick_trending(postered, ranking, limit=10)
     except (OSError, ValueError):
-        ranking, main_item = [], None
-    trending = main_item is not None
-    if not trending:   # sem lista do TMDB (ou nada em comum): o titulo mais novo do site
+        ranking, trending_list = [], []
+    trending = bool(trending_list)
+    if trending:
+        main_item, backdrop = trending_list[0]
+    else:   # sem lista do TMDB (ou nada em comum): o titulo mais novo do site
         main_item = films[0] if films else (postered[0] if postered else None)
+        backdrop = ""
     pool = [it for it in postered[:400] if it is not main_item]
     side = [recs[it["id"]] for it in pool[::max(1, len(pool) // 12)][:12]]
-    backdrop = ""
-    if trending:
-        key_main = ["tv" if main_item.get("isSeries") else "movie", main_item["tmdb"]]
-        backdrop = next((r[2] for r in ranking if r[:2] == key_main and len(r) > 2), "")
+    trends = [[recs[it["id"]], bd] for it, bd in trending_list]
     domains = load_domains()
     index = {
         "v": 1, "build": int(__import__("time").time()), "updatedAt": data.get("updatedAt", ""), "total": len(items),
@@ -211,7 +225,7 @@ def main():
         "genres": [{"id": g["id"], "label": g["label"]} for g in data.get("genres", [])],
         "counts": counts,
         "s": sorted(shards),   # prefixos de busca que existem (sem arquivo = sem resultado, nao falha de rede)
-        "hero": {"main": recs[main_item["id"]] if main_item else None, "side": side, "trend": 1 if trending else 0, "backdrop": backdrop},
+        "hero": {"main": recs[main_item["id"]] if main_item else None, "side": side, "trend": 1 if trending else 0, "backdrop": backdrop, "trends": trends},
     }
     jsw(os.path.join(OUT, "index.json"), dump(index))
 

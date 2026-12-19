@@ -72,7 +72,8 @@ class DomainsTest(unittest.TestCase):
                 build.APP_DIR, build.DIST_DIR = old_app, old_dist
             ipk = os.path.join(dist_dir, "com.test.tv_1.0.0_public.ipk")
             self.assertTrue(os.path.isfile(ipk))
-            raw = open(ipk, "rb").read()
+            with open(ipk, "rb") as f:
+                raw = f.read()
             idx = raw.find(b"data.tar.gz")
             self.assertGreater(idx, 0)
             size_start = idx + 16 + 12 + 6 + 6 + 8
