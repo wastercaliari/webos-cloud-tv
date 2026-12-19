@@ -76,7 +76,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        hideSystemUI();
+        if (!BuildConfig.IS_MOBILE) {
+            hideSystemUI();
+        }
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0e0e10"));
@@ -89,8 +91,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(!BuildConfig.IS_MOBILE);
+        s.setLoadWithOverviewMode(!BuildConfig.IS_MOBILE);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(false);
@@ -141,7 +143,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        hideSystemUI();
+        if (!BuildConfig.IS_MOBILE || customView != null) {
+            hideSystemUI();
+        }
         if (webView != null) webView.onResume();
     }
 
@@ -178,7 +182,16 @@ public class MainActivity extends Activity {
             customCallback = null;
         }
         webView.setVisibility(View.VISIBLE);
-        hideSystemUI();
+        if (!BuildConfig.IS_MOBILE) {
+            hideSystemUI();
+        } else {
+            showSystemUI();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showSystemUI() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
     }
 
     @SuppressWarnings("deprecation")
@@ -227,7 +240,13 @@ public class MainActivity extends Activity {
 
     public class AndroidBridge {
         @JavascriptInterface
+        public boolean isMobile() {
+            return BuildConfig.IS_MOBILE;
+        }
+
+        @JavascriptInterface
         public boolean isTv() {
+            if (BuildConfig.IS_MOBILE) return false;
             UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
             return um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
         }

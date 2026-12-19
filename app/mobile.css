@@ -1,0 +1,209 @@
+/* Layout responsivo e touch para Android (celulares e tablets). Carregado somente quando html.mobile. */
+
+html.mobile, html.mobile body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.mobile .screen {
+  height: auto;
+  min-height: 100vh;
+  max-width: 100%;
+  overflow: visible;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+html.mobile .topbar {
+  height: auto;
+  min-height: 44px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html.mobile .brand { font-size: 24px; line-height: 1.15; }
+html.mobile .brand-btn { min-width: 0; height: 44px; margin-left: -6px; padding: 0 8px; border-radius: 12px; }
+html.mobile .status { font-size: 13px; padding: 0 6px; order: 3; flex: 1 0 100%; }
+html.mobile .rounds { gap: 8px; margin-left: auto; }
+html.mobile .round { width: 42px; height: 42px; }
+html.mobile .round .ic { width: 20px; height: 20px; }
+html.mobile .tip { display: none; }
+
+html.mobile .tabs-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 12px;
+}
+html.mobile .tabs {
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+}
+html.mobile .tabs::-webkit-scrollbar { display: none; }
+html.mobile .tab { height: 40px; padding: 0 14px; font-size: 15px; border-radius: 999px; flex: none; }
+html.mobile .tab.on { background: var(--surface); }
+
+html.mobile .now {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+html.mobile .weather { height: 34px; padding: 0 10px; font-size: 13px; gap: 5px; }
+html.mobile .weather .ic { width: 16px; height: 16px; }
+html.mobile .clock { font-size: 18px; }
+
+/* Home */
+html.mobile .home { margin-top: 16px; transform: none !important; }
+html.mobile .drawer-open .head,
+html.mobile .drawer-open .picks { opacity: 1; }
+
+html.mobile .picks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  height: auto;
+}
+html.mobile .pick { flex: none; width: 100%; }
+html.mobile .pick-art { height: auto; aspect-ratio: 16 / 9; border-radius: 16px; }
+html.mobile .pick:not(.wide) .pick-art { aspect-ratio: 2 / 3; max-height: 360px; margin: 0 auto; }
+html.mobile .pick-name { margin-top: 10px; font-size: 18px; line-height: 1.25; }
+html.mobile .pick-meta { font-size: 13px; line-height: 1.3; }
+html.mobile .slide-arrows { opacity: 1; pointer-events: auto; padding: 0 8px; }
+html.mobile .slide-arrow { width: 36px; height: 36px; font-size: 20px; pointer-events: auto; border: 0; }
+html.mobile .slide-dots { right: 10px; bottom: 10px; padding: 4px 8px; gap: 5px; }
+html.mobile .slide-dot { width: 6px; height: 6px; }
+html.mobile .slide-ring { top: 10px; right: 10px; width: 22px; height: 22px; }
+
+/* Shelf */
+html.mobile .shelf {
+  margin-top: 20px;
+  padding: 14px;
+  gap: 10px;
+  border-radius: 22px;
+}
+html.mobile .app-card {
+  flex: 0 0 112px;
+  height: 76px;
+  border-radius: 14px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+html.mobile .app-card span { font-size: 13px; }
+html.mobile .app-logo { max-height: 30px; min-height: 22px; }
+html.mobile .app-card .ic { width: 22px; height: 22px; }
+html.mobile .app-card.app-edit { flex: 0 0 60px; }
+
+/* Drawer always visible below shelf */
+html.mobile .drawer {
+  position: static;
+  opacity: 1;
+  margin-top: 22px;
+}
+html.mobile .group-title { font-size: 15px; margin-bottom: 10px; }
+html.mobile .drawer-keys { flex-direction: column; gap: 16px; }
+html.mobile .group-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+html.mobile .key-tile { height: 74px; border-radius: 16px; gap: 6px; font-size: 12px; padding: 0 6px; }
+html.mobile .key-tile .ic { width: 22px; height: 22px; }
+
+html.mobile .drawer-panels {
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+html.mobile .panel,
+html.mobile .forecast,
+html.mobile .crypto { flex: none; width: 100%; height: auto; min-height: 0; padding: 18px; border-radius: 20px; overflow: hidden; }
+html.mobile .forecast { flex-direction: column; gap: 14px; }
+html.mobile .fc-now, html.mobile .fc-next { flex: none; width: 100%; border: 0; padding: 0; min-width: 0; }
+html.mobile .fc-temp { font-size: 36px; line-height: 1.1; gap: 8px; }
+html.mobile .fc-temp .ic { width: 34px; height: 34px; }
+html.mobile .fc-cond { font-size: 16px; }
+html.mobile .fc-dim { font-size: 13px; white-space: normal; line-height: 1.35; }
+html.mobile .fc-hours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; text-align: center; }
+html.mobile .fc-hour { font-size: 13px; }
+html.mobile .fc-hour .ic { width: 20px; height: 20px; margin: 2px auto; }
+html.mobile .coin { font-size: 15px; padding: 6px 0; gap: 8px; }
+html.mobile .coin-change { font-size: 13px; padding: 4px 10px; min-width: 68px; }
+html.mobile .crypto-edit { font-size: 13px; padding: 4px 10px; }
+
+/* Catalog */
+html.mobile .toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+html.mobile .filters { flex-wrap: wrap; gap: 8px; }
+html.mobile .search-wrap { flex: 1 0 100%; }
+html.mobile .search-input, html.mobile .text-input { width: 100%; max-width: none; height: 46px; font-size: 15px; }
+html.mobile .search-input { padding: 0 42px 0 44px; }
+html.mobile .search-ic { left: 14px; }
+html.mobile .search-ic .ic { width: 18px; height: 18px; }
+html.mobile .search-clear { width: 34px; height: 34px; right: 6px; }
+html.mobile .menu-btn { height: 42px; padding: 0 14px; font-size: 14px; }
+html.mobile .menu { width: min(300px, 86vw); border-radius: 20px; }
+html.mobile .menu-item { font-size: 15px; padding: 10px 14px; border-radius: 12px; }
+html.mobile .keys { display: none; }
+
+html.mobile .catalog-grid { margin: 0 -6px; }
+html.mobile .cell { width: 33.3333%; padding: 0 6px; margin-bottom: 18px; }
+html.mobile .media-art { border-radius: 12px; }
+html.mobile .media-badge, html.mobile .fav .media-art::after, html.mobile .fav .pick-art::after {
+  font-size: 11px; padding: 2px 6px; border-radius: 6px; top: 6px;
+}
+html.mobile .media-badge { right: 6px; }
+html.mobile .fav .media-art::after, html.mobile .fav .pick-art::after { left: 6px; }
+html.mobile .media-title { height: 38px; margin-top: 6px; font-size: 14px; line-height: 19px; }
+html.mobile .media-meta { font-size: 12px; line-height: 16px; }
+html.mobile .load-status, html.mobile .credits { font-size: 12px; line-height: 18px; }
+
+/* Modals */
+html.mobile .overlay { padding: 12px; }
+html.mobile .modal-box { padding: 20px; border-radius: 22px; max-height: 92vh; overflow-y: auto; }
+html.mobile .modal-header { flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+html.mobile .modal-poster { width: 110px; height: 165px; margin-right: 0; border-radius: 12px; }
+html.mobile .modal-meta { font-size: 13px; }
+html.mobile .modal-title { font-size: 20px; line-height: 1.2; }
+html.mobile .subtitle, html.mobile .modal-desc { font-size: 14px; line-height: 1.4; }
+html.mobile .modal-actions { gap: 8px; flex-wrap: wrap; }
+html.mobile .btn, html.mobile .ep-btn { height: 42px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
+html.mobile .episode-list { gap: 8px; padding: 4px 0; }
+html.mobile .app-row { gap: 8px; }
+html.mobile .app-row-name { font-size: 15px; }
+html.mobile .app-row .btn { height: 38px; padding: 0 10px; }
+html.mobile .toast { bottom: 18px; padding: 10px 18px; font-size: 14px; max-width: 92vw; white-space: normal; text-align: center; }
+
+/* Disable sticky D-pad focus zoom on touch screens */
+html.mobile .round:focus,
+html.mobile .tab:focus,
+html.mobile .brand-btn:focus,
+html.mobile .app-card:focus,
+html.mobile .pick:focus,
+html.mobile .pick.wide:focus,
+html.mobile .media-card:focus,
+html.mobile .key-tile:focus,
+html.mobile .weather:focus,
+html.mobile .menu-btn:focus,
+html.mobile .btn:focus,
+html.mobile .ep-btn:focus {
+  transform: none;
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  html.mobile .picks { grid-template-columns: 2fr 1fr; align-items: start; }
+  html.mobile .pick:not(.wide) .pick-art { max-height: none; }
+  html.mobile .cell { width: 25%; }
+  html.mobile .group-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.mobile .modal-header { flex-direction: row; align-items: center; }
+  html.mobile .modal-poster { width: 140px; height: 210px; }
+}
+
+@media (min-width: 900px) {
+  html.mobile .cell { width: 20%; }
+  html.mobile .drawer-panels { flex-direction: row; }
+}

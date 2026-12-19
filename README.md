@@ -104,12 +104,14 @@ Qualquer pessoa pode instalar o app na TV seguindo estes 4 passos:
    *(Para uso pessoal do dono com `app/localconfig.js` e botão azul, use `python build.py` sem `--public`.)*
 4. **Renovar o Developer Mode a cada ~40 dias:** o modo desenvolvedor da LG expira periodicamente e remove apps instalados manualmente. Basta abrir o app Developer Mode na TV para renovar o prazo (ou rodar `python renew_devmode.py` na rede local).
 
-### Android e Android TV (APK)
+### Android TV e Android Celular/Tablet (2 APKs separados)
 
-O app também possui wrapper nativo em `android/` (sem `localconfig.js`, 100% público), compatível com **Android TV / Google TV** (controle remoto + banner Leanback) e **celulares/tablets Android** (em modo paisagem, com vídeo em tela cheia e ponte nativa para abrir apps instalados).
+O app possui duas variantes nativas em `android/` (sem `localconfig.js`, 100% públicas), compiladas automaticamente pelo workflow `.github/workflows/build-android.yml`:
 
-- O APK é compilado automaticamente na nuvem pelo workflow `.github/workflows/build-android.yml`.
-- Baixe o artifact **`WebOS-Cloud-TV-android-apk`** na aba **Actions** do GitHub e instale o `app-debug.apk` no seu dispositivo Android.
+- **`WebOS-Cloud-TV-android-tv-apk` (`app-tv-debug.apk`):** para **Android TV / Google TV** (interface `1920×1080`, controle remoto e banner Leanback).
+- **`WebOS-Cloud-TV-android-mobile-apk` (`app-mobile-debug.apk`):** para **celulares e tablets Android** (layout responsivo em retrato/paisagem, toque direto, swipe nos carrosséis, setas clicáveis e painéis visíveis sem precisar de foco).
+
+Baixe o artifact desejado na aba **Actions** do GitHub.
 
 ---
 
