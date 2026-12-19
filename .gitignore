@@ -21,3 +21,9 @@ worker/.wrangler/
 *TOKEN*.txt
 *token*.txt
 dist/
+
+# build Android gerado em tempo de compilacao
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/

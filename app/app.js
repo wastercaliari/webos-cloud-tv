@@ -463,9 +463,19 @@ function lunaCall(uri, params, callback) {
   bridge.call(uri, JSON.stringify(params || {}));
 }
 
+function isAndroid() { return !!(window.AndroidBridge && window.AndroidBridge.launchApp); }
+
 function launchApp(app, targetUrl) {
   var params = { id: app.id };
   if (targetUrl) params.params = { target: targetUrl };
+
+  if (isAndroid()) {
+    showToast("Abrindo " + app.name);
+    var ok = false;
+    try { ok = window.AndroidBridge.launchApp(app.id, targetUrl || ""); } catch (e) {}
+    if (!ok) showToast("Não foi possível abrir " + app.name, 4000);
+    return;
+  }
 
   if (typeof PalmServiceBridge === "undefined") {
     showToast("Abrindo " + app.name);
@@ -519,7 +529,7 @@ function saveApps(list) { store(APPS_KEY, list); }
 
 // Na primeira abertura na TV (sem lista salva), mantém na prateleira os apps de streaming realmente instalados.
 function detectDefaultApps() {
-  if (load(APPS_KEY, null) !== null || typeof PalmServiceBridge === "undefined") return;
+  if (load(APPS_KEY, null) !== null || (typeof PalmServiceBridge === "undefined" && !isAndroid())) return;
   installedApps(function (apps) {
     if (load(APPS_KEY, null) !== null) return;   // o usuário editou enquanto procurava
     var have = {};
@@ -597,6 +607,13 @@ function removeApp(app) {
 
 // Tenta a lista completa da TV; se ela negar, confere cada app conhecido (os padrão também, para poder recolocar).
 function installedApps(cb) {
+  if (isAndroid() && window.AndroidBridge.listApps) {
+    try {
+      var list = JSON.parse(window.AndroidBridge.listApps() || "[]");
+      cb(list, true);
+    } catch (e) { cb([], false); }
+    return;
+  }
   lunaCall("luna://com.webos.applicationManager/listApps", {}, function (res) {
     if (res && res.returnValue && res.apps && res.apps.length) {
       cb(res.apps.filter(function (a) { return a.visible !== false && !a.noWindow && a.id !== OWN_ID; })
@@ -737,10 +754,15 @@ function drawerKey(row, iconName, label, action) {
 }
 
 function renderDrawer() {
-  [["com.webos.app.livetv", "TV ao vivo", "tv"], ["com.webos.app.hdmi1", "HDMI 1", "hdmi"], ["com.webos.app.hdmi2", "HDMI 2", "hdmi"],
-   ["com.webos.app.hdmi3", "HDMI 3", "hdmi"], ["com.webos.app.hdmi4", "HDMI 4", "hdmi"]].forEach(function (i) {
-    drawerKey("inputs", i[2], i[1], function () { launchApp({ id: i[0], name: i[1] }); });
-  });
+  if (isAndroid()) {
+    var inpGroup = $("inputs").parentNode;
+    if (inpGroup) inpGroup.classList.add("hidden");
+  } else {
+    [["com.webos.app.livetv", "TV ao vivo", "tv"], ["com.webos.app.hdmi1", "HDMI 1", "hdmi"], ["com.webos.app.hdmi2", "HDMI 2", "hdmi"],
+     ["com.webos.app.hdmi3", "HDMI 3", "hdmi"], ["com.webos.app.hdmi4", "HDMI 4", "hdmi"]].forEach(function (i) {
+      drawerKey("inputs", i[2], i[1], function () { launchApp({ id: i[0], name: i[1] }); });
+    });
+  }
   drawerKey("shortcuts", "add", "Editar apps", openAppPicker);
   drawerKey("shortcuts", "sun", "Cidade", openCityModal);
   var perfBtn = drawerKey("shortcuts", "bolt", isPerf() ? "Perf: ON" : "Perf: OFF", function () {
@@ -1819,6 +1841,7 @@ function goBack() {
   var firstApp = document.querySelector(".app-card");
   if (firstApp) firstApp.focus({ preventScroll: true });
 }
+window.goBack = goBack;
 
 document.addEventListener("keydown", function (e) {
   var key = e.key;

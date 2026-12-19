@@ -1,0 +1,49 @@
+plugins {
+    id "com.android.application"
+}
+
+def webSrc = file("../../app")
+def webOut = file("src/main/assets/www")
+
+tasks.register("syncWebApp") {
+    inputs.dir(webSrc)
+    outputs.dir(webOut)
+    doLast {
+        delete(webOut)
+        copy {
+            from(webSrc)
+            into(webOut)
+            exclude("localconfig.js", "appinfo.json", "fonts/LICENSE-Inter.txt")
+        }
+        new File(webOut, "localconfig.js").text = "window.LOCAL_CONFIG = {};\n"
+    }
+}
+
+preBuild.dependsOn("syncWebApp")
+
+android {
+    namespace "com.meu.hometv"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.meu.hometv"
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
